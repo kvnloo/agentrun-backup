@@ -224,3 +224,19 @@ test("uploads coexist with restored settings after a committed parent replacemen
   assert.equal(snapshot.project.git.dirty, true);
   assert.deepEqual(snapshot.project.git.deleted, []);
 });
+
+test("a committed file cannot displace an empty pinned settings directory or discard other outputs", async t => {
+  const p = await fixture(t, "local"), source = baseline();
+  source.entries.push({ path: "project/.codex", role: "project", type: "directory", mode: 0o700, bytes: 0 });
+  source.digest = sourceSnapshotDigest(source);
+  await git(p.work, "init", "--quiet", "--template=", "--initial-branch=fixture");
+  await p.work.write(".codex", "replacement");
+  await p.work.write("output.txt", "kept");
+  await git(p.work, "add", ".");
+  await git(p.work, "commit", "--quiet", "-m", "Replace directory");
+  const snapshot = await capture(p, { baseline: source });
+  assert.deepEqual(snapshot.project.git.deleted, []);
+  assert.equal(snapshot.project.git.dirty, true);
+  assert.deepEqual(snapshot.entries.find(entry => entry.path === "project/.codex"), source.entries[0]);
+  assert.ok(snapshot.entries.some(entry => entry.path === "project/output.txt"));
+});

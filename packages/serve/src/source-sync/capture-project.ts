@@ -170,6 +170,7 @@ export async function captureProject(options: ProjectCaptureOptions): Promise<So
     const path = sourcePath(baseline, entry);
     if (path === undefined || !automatic(path)) continue;
     pinned.push(entry);
+    if (entry.type === "directory") requiredDirs.add(path);
     for (let at = path.indexOf("/"); at !== -1; at = path.indexOf("/", at + 1)) requiredDirs.add(path.slice(0, at));
   }
   // Restore the original directory modes too, even if a run removed or replaced an ancestor.
