@@ -1,14 +1,17 @@
 // Reports are evidence for the timeline only. Nothing that admits work reads a report.
+import type { ScriptComputer } from "./workspace/run-tools.js";
 import { POLICY_VERSION, sandboxEvent, type Observation, type Refusal, type RunnerPolicy, type SandboxEvent, type SandboxReport } from "./timeline/sandbox.js";
 export type { ComputerPolicy, SandboxEvent, SandboxReport } from "./timeline/sandbox.js";
 
-export function runnerPolicy(isolation: "uid" | "process" | undefined, shell: RunnerPolicy["shell"], policy: string | undefined, commandEnv: boolean): RunnerPolicy {
+export function runnerPolicy(isolation: "uid" | "process" | undefined, shell: RunnerPolicy["shell"], policy: string | undefined, commandEnv: boolean,
+  { granted, computer }: { granted: boolean; computer?: ScriptComputer | undefined } = { granted: commandEnv }): RunnerPolicy {
+  const canRun = shell !== "none" || (computer?.exec !== false && computer?.card.groups.some(group => group === "exec" || group === "processes"));
   return {
     surface: "runner", phase: "claim", layer: "runner", managed_by: "server", evidence: "launch",
     process: isolation ? "child" : "unknown", user: isolation === "uid" ? "separate" : isolation === "process" ? "shared" : "unknown",
     filesystem: "run_folder", shell, bash_policy: policy === undefined ? "unset" : policy === "read-only" ? policy : "unknown",
     // runHands can pass the grant to computer commands even without a run-folder shell.
-    command_credentials: !commandEnv ? "unset" : policy !== undefined ? "withheld" : "configured",
+    command_credentials: !granted ? "unset" : commandEnv && canRun && policy === undefined ? "configured" : "withheld",
     serverless_network: shell === "local" && policy !== undefined ? "deny_requested" : "unknown",
   };
 }

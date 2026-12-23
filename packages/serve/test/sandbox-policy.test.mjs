@@ -43,7 +43,7 @@ test("a flood coalesces by reason and phase and leaves room for an unknown outco
 });
 
 test("a computer can still receive command grants without a run-folder shell", () => {
-  assert.equal(runnerPolicy("process", "none", undefined, true).command_credentials, "configured");
+  assert.equal(runnerPolicy("process", "none", undefined, true, { granted: true, computer: { card: { groups: ["exec"] } } }).command_credentials, "configured");
   assert.equal(runnerPolicy("process", "none", "read-only", true).command_credentials, "withheld");
   assert.equal(runnerPolicy("process", "none", undefined, false).command_credentials, "unset");
 });
@@ -65,4 +65,16 @@ test("only host decisions can assert non-dispatch, never a provider code or arbi
   assert.deepEqual(sandboxEvent(event), event);
   assert.equal(sandboxEvent({ ...event, command: "private" }), undefined);
   assert.equal(sandboxEvent({ ...event, evidence: "private" }), undefined);
+});
+
+test("credential evidence distinguishes withheld grants from absent grants and checks computer execution", () => {
+  const access = (enabled, groups, offered, granted) => runnerPolicy("uid", "none", undefined, offered,
+    { granted, computer: { exec: enabled, card: { groups } } }).command_credentials;
+  assert.equal(access(false, ["exec"], true, true), "withheld");
+  assert.equal(access(undefined, ["display"], true, true), "withheld");
+  assert.equal(access(undefined, ["exec"], false, true), "withheld");
+  assert.equal(access(undefined, ["processes"], true, true), "configured");
+  assert.equal(access(undefined, ["exec"], false, false), "unset");
+  assert.equal(runnerPolicy("uid", "local", undefined, false, { granted: true }).command_credentials, "withheld");
+  assert.equal(runnerPolicy("uid", "local", undefined, true, { granted: true }).command_credentials, "configured");
 });
