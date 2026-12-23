@@ -838,7 +838,7 @@ async function cliSpec(launch: RunLaunch, run: AdapterRun, deps: CliSpecDeps, cl
   const commandEnv = withRunToken(github?.commandEnv, onepassword);
   const tools = await runTools(ws.workspace, computer.computer, { mode, noExec, context, skills: skillTexts, ...(commandEnv ? { commandEnv } : {}), ...(agentless ? { agentless: true } : {}), ...(run.signal ? { signal: run.signal } : {}), ...(run.endCut ? { endCut: run.endCut } : {}), aliases: [scratch], ...(computer.hold ? { hold: computer.hold } : {}), ...(bashPolicy === undefined ? {} : { bashPolicy }), ...(computer.replaced ? { replaced: true } : {}) });
   run.sandbox?.(runnerPolicy(deps.childIsolation, tools.shell, bashPolicy, !!commandEnv, {
-    granted: github?.commandEnv !== undefined || onepassword !== undefined, computer: tools.computer,
+    granted: github?.commandEnv !== undefined || onepassword !== undefined, computer: tools.computer, computerImages: tools.computerImages,
   }));
   filedIn = tools.filed;
   // Taking a kept computer back copies its synced folder over the disk, its own copy of each skill with it: lay them

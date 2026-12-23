@@ -78,3 +78,10 @@ test("credential evidence distinguishes withheld grants from absent grants and c
   assert.equal(runnerPolicy("uid", "local", undefined, false, { granted: true }).command_credentials, "withheld");
   assert.equal(runnerPolicy("uid", "local", undefined, true, { granted: true }).command_credentials, "configured");
 });
+
+test("a mounted computer permits image reads beyond the folder even without shell execution", () => {
+  const event = runnerPolicy("uid", "none", undefined, false, { granted: false, computerImages: true });
+  assert.equal(event.filesystem, "run_folder_and_computer_images");
+  assert.equal(runnerPolicy("uid", "local", undefined, false).filesystem, "run_folder");
+  assert.deepEqual(sandboxEvent({ ...event, policy_version: "sandbox/1" }), { ...event, policy_version: "sandbox/1" });
+});

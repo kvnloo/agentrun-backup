@@ -2155,7 +2155,7 @@ export interface components {
       enforced?: "none" | "allow" | "open" | "unknown";
       process?: "child" | "unknown";
       user?: "separate" | "shared" | "unknown";
-      filesystem?: "run_folder";
+      filesystem?: "run_folder" | "run_folder_and_computer_images";
       shell?: "none" | "computer" | "local";
       bash_policy?: "read-only" | "unset" | "unknown";
       command_credentials?: "configured" | "withheld" | "unset";

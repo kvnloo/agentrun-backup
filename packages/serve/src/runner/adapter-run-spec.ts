@@ -1058,7 +1058,7 @@ async function adapterSpec(launch: RunLaunch, run: AdapterRun, given: AdapterSpe
   const commandEnv = withRunToken(github?.commandEnv, onepassword);
   const tools = await runTools(ws.workspace, computer.computer, { mode, noExec, context, skills: skillTexts, mark, ...(commandEnv ? { commandEnv } : {}), ...(agentless ? { agentless: true } : {}), ...(run.signal ? { signal: run.signal } : {}), ...(run.endCut ? { endCut: run.endCut } : {}), ...(computer.hold ? { hold: computer.hold } : {}), ...(bashPolicy === undefined ? {} : { bashPolicy }), ...(computer.replaced ? { replaced: true } : {}) });
   run.sandbox?.(runnerPolicy(deps.childIsolation, tools.shell, bashPolicy, !!commandEnv, {
-    granted: github?.commandEnv !== undefined || onepassword !== undefined, computer: tools.computer,
+    granted: github?.commandEnv !== undefined || onepassword !== undefined, computer: tools.computer, computerImages: tools.computerImages,
   }));
   mark("child.tools", at);
   filedIn = tools.filed;

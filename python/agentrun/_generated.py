@@ -11277,7 +11277,7 @@ class TimelineRowSandbox(_TimelineRowSandboxRequired, total=False):
     enforced: Literal["none", "allow", "open", "unknown"]
     process: Literal["child", "unknown"]
     user: Literal["separate", "shared", "unknown"]
-    filesystem: Literal["run_folder"]
+    filesystem: Literal["run_folder", "run_folder_and_computer_images"]
     shell: Literal["none", "computer", "local"]
     bash_policy: Literal["read-only", "unset", "unknown"]
     command_credentials: Literal["configured", "withheld", "unset"]

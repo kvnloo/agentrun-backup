@@ -75342,7 +75342,8 @@
               },
               "filesystem": {
                 "enum": [
-                  "run_folder"
+                  "run_folder",
+                  "run_folder_and_computer_images"
                 ]
               },
               "shell": {

@@ -24,7 +24,7 @@ export type RunnerPolicy = {
   evidence: "launch";
   process: "child" | "unknown";
   user: "separate" | "shared" | "unknown";
-  filesystem: "run_folder";
+  filesystem: "run_folder" | "run_folder_and_computer_images";
   shell: (typeof shellPlaces)[number];
   bash_policy: "read-only" | "unset" | "unknown";
   command_credentials: "configured" | "withheld" | "unset";
@@ -68,7 +68,7 @@ const values: Record<string, readonly string[]> = {
   layer: ["runner", "computer", "tool_gate"], managed_by: ["server", "vendor", "unknown"],
   evidence: ["spec", "provider_readback", "launch", "decision", "observation"],
   requested: modes, selected: modes, enforced: modes,
-  process: ["child", "unknown"], user: ["separate", "shared", "unknown"], filesystem: ["run_folder"],
+  process: ["child", "unknown"], user: ["separate", "shared", "unknown"], filesystem: ["run_folder", "run_folder_and_computer_images"],
   shell: shellPlaces, bash_policy: ["read-only", "unset", "unknown"],
   command_credentials: ["configured", "withheld", "unset"], serverless_network: ["deny_requested", "unknown"],
   reason: ["gate_denied", "approval_denied", "network_required", "computer_denied", "network_disabled", "reported_denial", "outcome_unknown"],

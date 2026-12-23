@@ -185,6 +185,7 @@ test("a computer's selection and the provider read-back are distinct and keep pr
     ["attach", "allow", "allow", "none", "server", "docker", "provider_readback"],
   ]);
   assert.equal(reports.find(event => event.surface === "runner")?.shell, "computer");
+  assert.equal(reports.find(event => event.surface === "runner")?.filesystem, "run_folder_and_computer_images");
   assert.doesNotMatch(JSON.stringify([one.requests, timeline]), /private\.example\.org/);
 });
 
