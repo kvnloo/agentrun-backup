@@ -79,6 +79,9 @@ export async function checkCliConfinement(deps: Pick<AdapterSpecDeps, "store" | 
   const env = deps.env ?? process.env;
   // loopOn routes media to its jailed script on every wake, even on an agent that normally runs a CLI.
   if (!strictProcesses(env) || launch.pane !== undefined || launch.mediaProgram) return;
+  // These launches never reach the local CLI adapter. The native loop checks
+  // the current binding again before it can open any local session.
+  if (launch.native?.remote || launch.sdk || launch.cli_learning) return;
   const entry = harnessOf(env, harness);
   if (!entry?.facts || !entry.adapter) return;
   // A parked workflow can still carry its old CLI label. Only its pinned revision

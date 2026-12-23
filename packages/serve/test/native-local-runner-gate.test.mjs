@@ -103,3 +103,10 @@ test('a runner beside a loopback server with no public URL (self-host), its envi
   assert.equal(row.outcome, 'completed', JSON.stringify({ state: row.state, outcome: row.outcome, summary: row.summary }));
   assert.ok(launched.length > 0, 'the CLI ran');
 });
+
+test("strict confinement checks the current native binding before launching a local CLI", async t => {
+  const { row, launched } = await endedRun(t, { AGENTRUN_PROCESS_CONFINEMENT: "strict" });
+  assert.deepEqual(launched, []);
+  assert.equal(row.state, "failed");
+  assert.match(row.summary, /descendants/);
+});

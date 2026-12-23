@@ -108,3 +108,13 @@ case " $* " in *" --require-loopback "*) exit 126;; esac
   assert.deepEqual(pty.args.slice(-4), [cli.program, ...cli.args]);
   assert.equal((await once(spawnPane(cli, held, jail), "exit"))[0], 126);
 });
+
+test("strict mode permits remote connector dispatch without granting a local native CLI", async () => {
+  const deps = claimDeps("agentic");
+  const remote = { connector_id: "fixture", target_id: "project" };
+  for (const harness of ["codex", "claude-agent"]) {
+    const place = await staysInRunner(deps, harness, { native: { remote } }, "connected", { kind: "uid" });
+    assert.equal(place.stays, true);
+    await assert.rejects(staysInRunner(deps, harness, { native: {} }, "local", { kind: "uid" }), /descendants/);
+  }
+});
