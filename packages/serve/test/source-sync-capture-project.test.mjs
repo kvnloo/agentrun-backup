@@ -159,6 +159,7 @@ for (const external of [false, true]) test(`checkpoint keeps hook removal applie
 for (const backend of ["local", "archil"]) test(`${backend}: checkpoint takes automatic configuration only from the pinned source, even after moves`, async t => {
   const { work } = await fixture(t, backend), before = baseline();
   const original = Buffer.from("owner settings\n"), sha256 = digest(original);
+  before.entries.push({ path: "project/docs", type: "directory", role: "project", mode: 0o700, bytes: 0 });
   before.blobs[sha256] = original.toString("base64");
   for (const path of ["AGENTS.md", ".vscode/tasks.json", "docs/nested/AGENTS.md"]) {
     before.entries.push({ path: `project/${path}`, role: "project", type: "file", mode: 0o644, bytes: original.length, sha256 });
@@ -179,6 +180,7 @@ for (const backend of ["local", "archil"]) test(`${backend}: checkpoint takes au
   assert.deepEqual(bytesOf(after, "project/AGENTS.md"), original);
   assert.deepEqual(bytesOf(after, "project/.vscode/tasks.json"), original);
   assert.deepEqual(bytesOf(after, "project/docs/nested/AGENTS.md"), original);
+  assert.equal(after.entries.find(entry => entry.path === "project/docs")?.mode, 0o700);
   assert.ok(!after.entries.some(entry => entry.path === "project/docs" && entry.type === "file"));
   assert.equal(Buffer.from(await work.read("docs")).toString(), "replaced a parent directory");
   for (const path of paths) assert.ok(!after.entries.some(entry => entry.path === `project/${path}`), path);

@@ -199,3 +199,28 @@ test("a committed MCP definition stays in history alone and private Git settings
   assert.ok(!snapshot.entries.some(entry => entry.path.endsWith(".mcp.json") || entry.path.startsWith("project/.git/")));
   assert.doesNotMatch(Buffer.from(await p.scratch.read("database/config")).toString(), /local-hooks/);
 });
+
+test("uploads coexist with restored settings after a committed parent replacement", async t => {
+  const p = await fixture(t, "local"), source = baseline();
+  const { createHash } = await import("node:crypto");
+  const body = Buffer.from("trusted"), sha256 = createHash("sha256").update(body).digest("hex");
+  source.blobs[sha256] = body.toString("base64");
+  source.entries.push({ path: "project/inputs/AGENTS.md", role: "project", type: "file", mode: 0o600, bytes: body.length, sha256 });
+  source.digest = sourceSnapshotDigest(source);
+  await git(p.work, "init", "--quiet", "--template=", "--initial-branch=fixture");
+  await p.work.write("inputs", "replacement");
+  await git(p.work, "add", ".");
+  await git(p.work, "commit", "--quiet", "-m", "Replace inputs");
+  const snapshot = await capture(p, { baseline: source });
+  const store = { settings: { get: async () => undefined }, sealedKeys: { get: async () => undefined }, runs: { get: async () => undefined } };
+  const options = { data: p.data, env: {} }, cache = await sourceWorkspace(store, "agent", options);
+  await commitSourceSnapshot(cache.workspace, snapshot);
+  const next = await openRunPlacement(store, { agentId: "agent", runId: "next", launch: {} }, options);
+  await next.workspace.write("inputs/upload.txt", "upload");
+  await seedSourceSnapshot({ snapshots: cache.workspace, destination: next.workspace, control: next.control, digest: snapshot.digest,
+    beforeDispatch: true, exclusiveInitialization: true, preparation: next.preparation });
+  assert.equal(Buffer.from(await next.workspace.read("inputs/upload.txt")).toString(), "upload");
+  assert.equal(Buffer.from(await next.workspace.read("inputs/AGENTS.md")).toString(), "trusted");
+  assert.equal(snapshot.project.git.dirty, true);
+  assert.deepEqual(snapshot.project.git.deleted, []);
+});

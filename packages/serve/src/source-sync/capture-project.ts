@@ -172,9 +172,18 @@ export async function captureProject(options: ProjectCaptureOptions): Promise<So
     pinned.push(entry);
     for (let at = path.indexOf("/"); at !== -1; at = path.indexOf("/", at + 1)) requiredDirs.add(path.slice(0, at));
   }
+  // Restore the original directory modes too, even if a run removed or replaced an ancestor.
+  const pinnedDirs = new Set<string>();
+  for (const entry of baseline.entries) {
+    const path = sourcePath(baseline, entry);
+    if (entry.type === "directory" && path !== undefined && requiredDirs.has(path) && !automatic(path)) {
+      pinned.push(entry);
+      pinnedDirs.add(path);
+    }
+  }
   // Work stays editable in the run. Only ordinary outputs can replace files in a later run.
   const selected = (entry: InventoryEntry): boolean => entry.path !== ".git" && !automatic(entry.path)
-    && !(entry.type === "file" && requiredDirs.has(entry.path))
+    && !pinnedDirs.has(entry.path) && !(entry.type === "file" && requiredDirs.has(entry.path))
     && (!git || entry.path === "" || git.files.some(path => entry.path === path || entry.type === "directory" && contains(entry.path, path)));
   const entries = baseline.entries.filter(entry => entry.role === "instruction").map(entry => ({ ...entry }));
   const blobs: Record<string, string> = Object.create(null), observed = new Map<string, string>(); let expanded = 0;
@@ -219,7 +228,10 @@ export async function captureProject(options: ProjectCaptureOptions): Promise<So
   const project: SourceSnapshot["project"] = { git: null };
   if (git) {
     const missing = new Set(git.index.keys());
+    // A tracked file replaced by a required directory makes Git dirty. Its path
+    // must remain available for seeding, including uploads beside pinned files.
     let dirty = false;
+    for (const path of requiredDirs) if (missing.delete(path)) dirty = true;
     for (const entry of entries) {
       const path = sourcePath(baseline, entry);
       if (path === undefined || entry.type !== "file") continue;
