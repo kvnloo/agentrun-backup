@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { openSqliteStore } from "../dist/store/sqlite/store.js";
+import { resolveRunnerLoop } from "../dist/runner/harness-loops.js";
 import { codeTools } from "../dist/mcp-code.js";
 import { scriptJailOf } from "../dist/runner/script-jail.js";
 import { metaTools } from "../dist/runner/meta-tools.js";
@@ -40,9 +42,42 @@ test("a shared server or strict operator overrides off, even on the next script"
   }
 });
 
-test("strict CLI claim refuses before touching the store or issuing credentials", async () => {
+function claimDeps(kind) {
+  return { env: { ...strict, AGENTRUN_SERVE_HARNESSES: "codex,claude-agent,opencode" }, store: {
+    runs: { get: async id => ({ id, revisionId: "pinned" }) },
+    agents: { revision: async id => { assert.equal(id, "pinned"); return kind && { id, kind, body: {} }; } },
+  } };
+}
+
+test("strict confinement resumes a parked workflow by its pinned revision even with a Codex label", async () => {
+  const launch = { documents: "/fixture", place: { mode: "runner" } };
+  const place = await staysInRunner(claimDeps("workflow"), "codex", launch, "parked", { kind: "uid" });
+  assert.equal(place.stays, true);
+  for (const kind of ["agentic", undefined]) {
+    await assert.rejects(staysInRunner(claimDeps(kind), "codex", launch, "parked", { kind: "uid" }), /descendants/);
+  }
+});
+
+test("both dispatch paths use a pinned workflow with a CLI harness label", async t => {
+  const data = mkdtempSync(join(tmpdir(), "parked-"));
+  const store = await openSqliteStore({ dataDir: data, role: "server" });
+  t.after(async () => { await store.close(); rmSync(data, { recursive: true, force: true }); });
+  const deps = { data, store, env: strict, sealKey: Buffer.alloc(32) };
+  const launch = { input: {}, title: "resume", place: { mode: "runner" } };
+  await store.agents.create({ id: "agent", name: "agent" }, { id: "wf", kind: "workflow", body: { workflow: "flow main {}" } });
+  await store.runs.create({ id: "parked", agentId: "agent", revisionId: "wf" });
+  await store.agents.create({ id: "cli", name: "cli" }, { id: "ordinary", kind: "agentic", body: { harness: "codex" } });
+  await store.runs.create({ id: "command", agentId: "cli", revisionId: "ordinary" });
+  for (const keysCounted of [false, true]) {
+    const resolve = resolveRunnerLoop(deps, { keysCounted });
+    assert.equal(typeof await resolve("codex", launch, "parked"), "function");
+    await assert.rejects(resolve("codex", launch, "command"), /descendants/);
+  }
+});
+
+test("strict CLI claim refuses before issuing credentials", async () => {
   for (const harness of ["codex", "claude-agent", "opencode"]) {
-    await assert.rejects(staysInRunner({ env: strict }, harness, {}, "example", { kind: "uid" }), { name: "ClaimRefused", message: /descendants/ });
+    await assert.rejects(staysInRunner(claimDeps("agentic"), harness, {}, "example", { kind: "uid" }), { name: "ClaimRefused", message: /descendants/ });
   }
   const check = await harnessCheck({ env: strict, recipe: "unread.json" });
   assert.equal(check.refused.code, "process_confinement");

@@ -75,17 +75,22 @@ export async function refuseRecipeTriggerRun(deps: { readonly env?: NodeJS.Proce
 
 /** A prefix alone has no way to restrict a CLI's descendants to this claim's ports.
  * Check both dispatch paths before opening keys, including on a resumed claim. */
-export function checkCliConfinement(env: NodeJS.ProcessEnv = process.env, harness: string, launch: RunLaunch): void {
+export async function checkCliConfinement(deps: Pick<AdapterSpecDeps, "store" | "claimRead" | "env">, harness: string, launch: RunLaunch, runId: string): Promise<void> {
+  const env = deps.env ?? process.env;
   // loopOn routes media to its jailed script on every wake, even on an agent that normally runs a CLI.
   if (!strictProcesses(env) || launch.pane !== undefined || launch.mediaProgram) return;
   const entry = harnessOf(env, harness);
-  if (entry?.facts && entry.adapter) throw new ClaimRefused(CLI_UNCONFINED);
+  if (!entry?.facts || !entry.adapter) return;
+  // A parked workflow can still carry its old CLI label. Only its pinned revision
+  // establishes that loopOn will use the workflow loop instead of a CLI.
+  const { revision } = await runAndRevision(deps, runId);
+  if (!revision || !isWorkflowRevision(revision)) throw new ClaimRefused(CLI_UNCONFINED);
 }
 
 /** Refuses at its claim a run of a harness this runner does not offer (harness-allow.ts): by its own environment's
  *  AGENTRUN_SERVE_HARNESSES, else, unset, by whether its server serves others or it can't prove it doesn't
  *  (AdapterSpecDeps.serverFacts), on every path a claim takes in a runner (run-child-host.ts staysInRunner, and here):
- *  first, before anything of the run is read, made or started. The run fails with harness_not_allowed, for good, in the
+ *  before the run starts or opens credentials. The run fails with harness_not_allowed, for good, in the
  *  runner's words (runnerHarnessRefusal), since its server can still offer the harness. */
 export async function refuseHarnessOff(deps: Pick<AdapterSpecDeps, "serverFacts" | "env">, harness: string): Promise<void> {
   let why: string | undefined;
@@ -124,7 +129,7 @@ export async function refuseInactiveDevice(deps: Pick<AdapterSpecDeps, "store" |
  *  facts, before it made the process. */
 export function resolveRunnerLoop(given: AdapterSpecDeps, options: { readonly keysCounted?: boolean } = {}): DispatchDeps["resolve"] {
   return async (harness, launch, runId, claim) => {
-    checkCliConfinement(given.env, harness, launch);
+    await checkCliConfinement(given, harness, launch, runId);
     if (!options.keysCounted) {
       await refuseHarnessOff(given, harness);
       // A pane's process is its CLI's harness, whatever the agent's is: that one must be offered too.
