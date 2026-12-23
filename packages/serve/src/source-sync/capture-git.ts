@@ -150,6 +150,9 @@ export async function captureGit(work: Workspace, scratch: Workspace, options: P
     if (unsafePath(path)) refuse("Git history or tracked paths contain credentials or host-owned runtime input.");
     const row = inventory.find(row => row.path === path);
     if (!row) continue;
+    // A pinned directory can replace an indexed file after seeding. The index and
+    // history still need checking, but only the directory children have bytes to read.
+    if (row.type === "directory" && index.has(path)) continue;
     if (row.type !== "file" || row.bytes > options.limits.fileBytes) refuse();
     const body = Buffer.from(await work.read(path, { length: row.bytes + 1 })); options.signal?.throwIfAborted();
     if (body.length !== row.bytes) throw new SnapshotError("conflict", "Project bytes changed during Git capture.");

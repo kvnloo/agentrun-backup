@@ -221,6 +221,12 @@ test("uploads coexist with restored settings after a committed parent replacemen
     beforeDispatch: true, exclusiveInitialization: true, preparation: next.preparation });
   assert.equal(Buffer.from(await next.workspace.read("inputs/upload.txt")).toString(), "upload");
   assert.equal(Buffer.from(await next.workspace.read("inputs/AGENTS.md")).toString(), "trusted");
+  await next.workspace.write("later.txt", "keep this output");
+  const again = await captureManagedProject(store, { agentId: "agent", runId: "next", launch: {}, workspace: next.workspace,
+    baseline: snapshot, exclude: [{ path: "inputs/upload.txt", recursive: false }] }, options);
+  assert.ok(again.entries.some(entry => entry.path === "project/later.txt"));
+  assert.deepEqual(again.project.git.deleted, []);
+  assert.equal(again.project.git.dirty, true);
   assert.equal(snapshot.project.git.dirty, true);
   assert.deepEqual(snapshot.project.git.deleted, []);
 });
